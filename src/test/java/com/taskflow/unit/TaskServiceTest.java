@@ -17,6 +17,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,6 +55,28 @@ class TaskServiceTest {
     private com.taskflow.service.TaskService service;
 
     private static final Long PROYECTO = 1L;
+
+    @Nested
+    @DisplayName("vencidas")
+    class Vencidas {
+
+        @Test
+        void vencidas_devuelveSoloLasVencidasOrdenadasPorFecha() {
+            Task masAntigua = tareaConFecha(1L, "Más antigua", TaskStatus.IN_PROGRESS,
+                    LocalDate.now().minusDays(3));
+            Task masReciente = tareaConFecha(2L, "Más reciente", TaskStatus.TODO,
+                    LocalDate.now().minusDays(1));
+            Task terminada = tareaConFecha(3L, "Terminada", TaskStatus.DONE,
+                    LocalDate.now().minusDays(5));
+            Task sinFecha = tareaConFecha(4L, "Sin fecha", TaskStatus.IN_PROGRESS, null);
+            when(repository.findAll()).thenReturn(List.of(
+                    masReciente, terminada, sinFecha, masAntigua));
+
+            List<Task> resultado = service.vencidas();
+
+            assertEquals(List.of(masAntigua, masReciente), resultado);
+        }
+    }
 
     @Nested
     @DisplayName("crear")
@@ -159,6 +183,14 @@ class TaskServiceTest {
     private Task tarea(Long id, String title, Long assigneeId) {
         try {
             return new Task(id, title, "desc", TaskStatus.TODO, Priority.MED, PROYECTO, assigneeId, null);
+        } catch (TaskValidationException e) {
+            throw new IllegalStateException("dato de prueba inválido", e);
+        }
+    }
+
+    private Task tareaConFecha(Long id, String title, TaskStatus status, LocalDate dueDate) {
+        try {
+            return new Task(id, title, "desc", status, Priority.MED, PROYECTO, 5L, dueDate);
         } catch (TaskValidationException e) {
             throw new IllegalStateException("dato de prueba inválido", e);
         }

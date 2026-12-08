@@ -89,6 +89,19 @@ class TaskControllerTest {
     }
 
     @Test
+    void getOverdueTasks_retorna200ConLasTareasEnOrden() throws Exception {
+        when(taskService.vencidas()).thenReturn(List.of(
+                tarea(1L, "Más antigua", TaskStatus.IN_PROGRESS),
+                tarea(2L, "Más reciente", TaskStatus.TODO)));
+
+        mockMvc.perform(get("/tasks/overdue"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].title").value("Más antigua"))
+                .andExpect(jsonPath("$[1].title").value("Más reciente"));
+    }
+
+    @Test
     void getTaskPorId_existente_retorna200ConElTitulo() throws Exception {
         when(taskService.buscarPorId(1L)).thenReturn(Optional.of(tarea(1L, "Diseñar esquema de BD", TaskStatus.TODO)));
 
